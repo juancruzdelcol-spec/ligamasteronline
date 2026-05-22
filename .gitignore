@@ -1,0 +1,18 @@
+# Herramientas de desarrollo
+.claude/
+
+# Capturas de tráfico (archivos pesados, no van al repo)
+captures/
+*.pcap
+*.pcapng
+*.cap
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Editor
+.vscode/
+*.swp
