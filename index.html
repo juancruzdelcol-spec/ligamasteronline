@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagnóstico de Red · PS5</title>
+  <style>
+    /* =====================================================
+       ESTILOS — Dark theme optimizado para TV/PS5
+       ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #08080f;
+      --bg2:     #10101e;
+      --bg3:     #18182c;
+      --border:  #28284a;
+      --text:    #e8e8f2;
+      --dim:     #7878a0;
+      --accent:  #4a9eff;
+      --green:   #22dd88;
+      --yellow:  #ffcc44;
+      --red:     #ff4466;
+      --orange:  #ff8833;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    #app {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 16px 20px;
+    }
+
+    /* === HEADER === */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      font-size: 26px;
+      color: var(--accent);
+      flex: 1;
+      min-width: 200px;
+    }
+    .session-info {
+      font-size: 15px;
+      color: var(--dim);
+      text-align: right;
+      line-height: 1.6;
+    }
+    #status-indicator {
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    /* === BOTONES === */
+    .btn {
+      padding: 11px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-primary   { background: var(--accent); color: #000; }
+    .btn-stop      { background: var(--red);    color: #fff; }
+    .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* === AVISO BACKGROUND === */
+    #notice-bg {
+      display: none;
+      background: #1e1400;
+      border: 1px solid var(--orange);
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 15px;
+      color: var(--orange);
+      margin-bottom: 14px;
+    }
+    #notice-bg.visible { display: block; }
+
+    /* === STAT CARDS === */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 800px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 420px) { .stats-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      transition: border-color 0.3s;
+    }
+    .stat-card .label {
+      font-size: 13px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .stat-card .value {
+      font-size: 54px;
+      font-weight: bold;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+    .stat-card .unit { font-size: 19px; color: var(--dim); }
+    .stat-card .sub  { font-size: 13px; color: var(--dim); margin-top: 7px; }
+
+    .card-ok   { color: var(--green);  border-color: var(--green)  !important; }
+    .card-warn { color: var(--yellow); border-color: var(--yellow) !important; }
+    .card-bad  { color: var(--red);    border-color: var(--red)    !important; }
+
+    /* === GRÁFICO === */
+    .chart-section {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-size: 15px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    #latency-chart {
+      width: 100%;
+      display: block;
+      border-radius: 6px;
+      background: var(--bg3);
+    }
+
+    /* === PANELES INFERIORES === */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 780px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    .panel .section-title {
+      position: sticky;
+      top: 0;
+      background: var(--bg2);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      z-index: 1;
+    }
+
+    /* === ANOMALÍAS === */
+    .anomaly-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      font-size: 15px;
+      background: var(--bg3);
+      border-left: 4px solid var(--red);
+    }
+    .anomaly-item.pause-ev { border-left-color: var(--orange); }
+    .anomaly-item .a-time  { color: var(--dim); white-space: nowrap; font-size: 13px; padding-top: 1px; }
+    .anomaly-item .a-msg   { flex: 1; }
+
+    /* === ENDPOINTS === */
+    .ep-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: var(--bg3);
+      font-size: 15px;
+    }
+    .ep-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+      background: #555;
+    }
+    .ep-val { color: var(--dim); font-size: 14px; }
+
+    #speed-countdown { font-size: 13px; color: var(--dim); margin-top: 10px; }
+
+    /* === SCROLLBAR === */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg3); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================================================
+       HEADER
+       ============================================================ -->
+  <header>
+    <h1>Diagnóstico de Red · PS5</h1>
+    <div class="session-info">
+      <div id="session-time">Sesión: --:--:--</div>
+      <div id="meas-count">Mediciones: 0</div>
+      <div id="status-indicator" style="color:var(--dim)">● Detenido</div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-primary" id="btn-start" onclick="toggleMonitoring()">▶ Iniciar</button>
+      <button class="btn btn-secondary" onclick="exportCSV()">↓ CSV</button>
+      <button class="btn btn-secondary" onclick="clearSession()">✕ Limpiar</button>
+    </div>
+  </header>
+
+  <!-- Aviso: pestaña en background -->
+  <div id="notice-bg" class="notice-bg">
+    ⚠ Pestaña en segundo plano — el navegador de la PS5 puede pausar JavaScript.
+    Mantené esta página en primer plano para medición continua.
+  </div>
+
+  <!-- ============================================================
+       TARJETAS DE ESTADÍSTICAS ACTUALES
+       ============================================================ -->
+  <div class="stats-grid">
+    <div class="stat-card" id="card-latency">
+      <div class="label">Latencia</div>
+      <div class="value" id="val-latency">--</div>
+      <div class="unit">ms</div>
+      <div class="sub" id="sub-latency">Sin datos</div>
+    </div>
+    <div class="stat-card" id="card-jitter">
+      <div class="label">Jitter</div>
+      <div class="value" id="val-jitter">--</div>
+      <div class="unit">ms</div>
+      <div class="sub">Variación entre pings</div>
+    </div>
+    <div class="stat-card" id="card-loss">
+      <div class="label">Pérdida</div>
+      <div class="value" id="val-loss">--</div>
+      <div class="unit">%</div>
+      <div class="sub" id="sub-loss">Últimas N mediciones</div>
+    </div>
+    <div class="stat-card" id="card-speed">
+      <div class="label">Velocidad</div>
+      <div class="value" id="val-speed">--</div>
+      <div class="unit">Mbps</div>
+      <div class="sub" id="sub-speed">Test de descarga</div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       GRÁFICO DE LATENCIA EN TIEMPO REAL
+       ============================================================ -->
+  <div class="chart-section">
+    <div class="section-title">Latencia en tiempo real</div>
+    <canvas id="latency-chart" height="190"></canvas>
+  </div>
+
+  <!-- ============================================================
+       PANELES: ANOMALÍAS + ENDPOINTS
+       ============================================================ -->
+  <div class="bottom-grid">
+
+    <div class="panel">
+      <div class="section-title">⚡ Eventos anómalos</div>
+      <div id="anomaly-list">
+        <div style="color:var(--dim);font-size:15px">Sin eventos. Iniciá el monitoreo.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">Endpoints</div>
+      <div id="endpoint-list"></div>
+      <div id="speed-countdown"></div>
+    </div>
+
+  </div>
+
+</div><!-- /#app -->
+
+<script>
+/* ================================================================
+   CONFIGURACIÓN — editá estos valores según tus necesidades
+   ================================================================ */
+var CONFIG = {
+
+  /* Endpoints para medir latencia.
+     Deben responder a requests cross-origin (CORS abierto).
+     Si uno da error CORS la app lo marcará y seguirá con los demás. */
+  endpoints: [
+    { name: 'Cloudflare',      url: 'https://cloudflare.com/cdn-cgi/trace',             method: 'GET' },
+    { name: 'CF 1.1.1.1',     url: 'https://1.1.1.1/cdn-cgi/trace',                    method: 'GET' },
+    { name: 'Google DNS',      url: 'https://dns.google/resolve?name=a.com&type=A',      method: 'GET' },
+  ],
+
+  /* ---- Umbrales de alerta ---- */
+  latencyThreshold:  100,   // ms — pico de latencia
+  jitterThreshold:    30,   // ms — jitter alto
+  lossThreshold:       5,   // %  — pérdida de paquetes
+
+  /* ---- Intervalos ---- */
+  pingInterval:       2000,          // ms entre pings
+  speedTestInterval:  5 * 60 * 1000, // ms entre tests de velocidad (default: 5 min)
+
+  /* ---- Test de velocidad ----
+     URL de un archivo de tamaño conocido en un CDN.
+     Usar un archivo pequeño para no interferir con el juego. */
+  speedTestUrl:   'https://speed.cloudflare.com/__down?bytes=2000000', // 2 MB
+  speedTestBytes:  2000000,
+
+  /* ---- Ventana estadística ---- */
+  jitterWindow: 20,     // últimas N mediciones para calcular jitter y pérdida
+
+  /* ---- Timeout de requests ---- */
+  requestTimeout: 5000, // ms — si supera esto se cuenta como fallido
+
+  /* ---- Gráfico ---- */
+  chartPoints: 120,     // cantidad de puntos visibles en el gráfico
+
+  /* ---- Persistencia ---- */
+  maxMeasurements: 5000, // máximo de mediciones en memoria (se rota)
+};
+/* ================================================================
+   FIN DE CONFIGURACIÓN
+   ================================================================ */
+
+
+/* ================================================================
+   ESTADO GLOBAL
+   ================================================================ */
+var state = {
+  running:       false,
+  paused:        false,  // visibilitychange
+  startTime:     null,
+  pauseStart:    null,
+
+  measurements:  [],     // { ts, endpoint, latency, failed }
+  anomalies:     [],     // { ts, type, endpoint, msg }
+  speedTests:    [],     // { ts, mbps }
+
+  totalCount:    0,
+  endpointIdx:   0,      // rotación de endpoints
+  epStats:       {},     // estado por endpoint
+
+  lastSpeed:     null,
+  nextSpeedTest: 0,
+
+  pingTid:       null,   // timeout del próximo ping
+  timerTid:      null,   // interval del reloj de sesión
+
+  /* anti-spam de anomalías: guarda ts del último evento por tipo */
+  lastAnomaly:   {},
+};
+
+/* Inicializar estado por endpoint */
+CONFIG.endpoints.forEach(function(ep) {
+  state.epStats[ep.name] = {
+    lastLatency: null,
+    status: 'unknown', /* ok | slow | error | cors */
+    failStreak: 0,
+  };
+});
+
+
+/* ================================================================
+   UTILIDADES
+   ================================================================ */
+
+function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+function formatTime(ts) {
+  var d = new Date(ts);
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+function formatDateTime(ts) {
+  var d = new Date(ts);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+         pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+function formatDuration(ms) {
+  var s = Math.floor(ms / 1000);
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  return pad(h) + ':' + pad(m) + ':' + pad(s % 60);
+}
+
+/* Fetch con timeout usando Promise.race (sin AbortController para mayor compatibilidad) */
+function fetchWithTimeout(url, method, ms) {
+  var timer = new Promise(function(_, reject) {
+    setTimeout(function() { reject(new Error('timeout')); }, ms);
+  });
+  return Promise.race([
+    fetch(url, { method: method, mode: 'cors', cache: 'no-store' }),
+    timer,
+  ]);
+}
+
+/* Jitter = media de diferencias absolutas entre pings consecutivos */
+function calcJitter(arr) {
+  var valid = arr.filter(function(m) { return !m.failed; });
+  if (valid.length < 2) return 0;
+  var sum = 0;
+  for (var i = 1; i < valid.length; i++) {
+    sum += Math.abs(valid[i].latency - valid[i - 1].latency);
+  }
+  return Math.round(sum / (valid.length - 1));
+}
+
+/* Pérdida = % de requests fallidos en la ventana */
+function calcLoss(arr) {
+  if (!arr.length) return 0;
+  var fails = arr.filter(function(m) { return m.failed; }).length;
+  return Math.round((fails / arr.length) * 100);
+}
+
+function last(arr, n) { return arr.slice(-n); }
+
+
+/* ================================================================
+   MEDICIÓN DE LATENCIA (loop principal)
+   ================================================================ */
+
+function measurePing() {
+  if (!state.running || state.paused) return;
+
+  /* Rotar entre endpoints */
+  var ep = CONFIG.endpoints[state.endpointIdx % CONFIG.endpoints.length];
+  state.endpointIdx++;
+
+  var ts      = Date.now();
+  var t0      = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  var epStats = state.epStats[ep.name];
+
+  fetchWithTimeout(ep.url, ep.method, CONFIG.requestTimeout)
+    .then(function(resp) {
+      var latency = Math.round(
+        ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0
+      );
+      recordMeasurement(ts, ep.name, latency, false);
+      epStats.failStreak = 0;
+      epStats.lastLatency = latency;
+      epStats.status = latency > CONFIG.latencyThreshold ? 'slow' : 'ok';
+    })
+    .catch(function(err) {
+      var isCors = err && err.message && err.message.toLowerCase().indexOf('cors') !== -1;
+      epStats.failStreak++;
+      epStats.lastLatency = null;
+      if (!isCors) {
+        epStats.status = 'error';
+      } else {
+        epStats.status = 'cors';
+      }
+      recordMeasurement(ts, ep.name, null, true);
+    });
+
+  /* Verificar si toca test de velocidad */
+  if (Date.now() >= state.nextSpeedTest) {
+    runSpeedTest();
+    state.nextSpeedTest = Date.now() + CONFIG.speedTestInterval;
+  }
+
+  /* Programar próximo ping */
+  if (state.running) {
+    state.pingTid = setTimeout(measurePing, CONFIG.pingInterval);
+  }
+}
+
+
+/* ================================================================
+   REGISTRO DE MEDICIÓN
+   ================================================================ */
+
+function recordMeasurement(ts, endpoint, latency, failed) {
+  state.measurements.push({ ts: ts, endpoint: endpoint, latency: latency, failed: failed });
+  state.totalCount++;
+
+  /* Rotar si supera el máximo */
+  if (state.measurements.length > CONFIG.maxMeasurements) {
+    state.measurements = state.measurements.slice(-CONFIG.maxMeasurements);
+  }
+
+  var recent  = last(state.measurements, CONFIG.jitterWindow);
+  var jitter  = calcJitter(recent);
+  var loss    = calcLoss(recent);
+
+  detectAnomalies(ts, endpoint, latency, jitter, loss, failed);
+
+  saveToStorage();
+  renderStats(latency, jitter, loss, endpoint);
+  renderChart();
+  renderEndpoints();
+}
+
+
+/* ================================================================
+   DETECCIÓN DE ANOMALÍAS
+   ================================================================ */
+
+/* Tiempo mínimo entre dos anomalías del mismo tipo (ms) */
+var ANOMALY_COOLDOWN = 30000;
+var FAIL_COOLDOWN    = 10000;
+
+function detectAnomalies(ts, endpoint, latency, jitter, loss, failed) {
+  var la = state.lastAnomaly;
+
+  if (failed) {
+    if (!la.fail || ts - la.fail > FAIL_COOLDOWN) {
+      pushAnomaly(ts, 'fail', endpoint, 'Request fallido (timeout o error)');
+      la.fail = ts;
+    }
+  } else if (latency > CONFIG.latencyThreshold) {
+    if (!la.latency || ts - la.latency > ANOMALY_COOLDOWN) {
+      pushAnomaly(ts, 'latency', endpoint, 'Pico de latencia: ' + latency + ' ms');
+      la.latency = ts;
+    }
+  }
+
+  if (jitter > CONFIG.jitterThreshold) {
+    if (!la.jitter || ts - la.jitter > ANOMALY_COOLDOWN) {
+      pushAnomaly(ts, 'jitter', endpoint, 'Jitter alto: ' + jitter + ' ms');
+      la.jitter = ts;
+    }
+  }
+
+  if (loss >= CONFIG.lossThreshold) {
+    if (!la.loss || ts - la.loss > ANOMALY_COOLDOWN) {
+      pushAnomaly(ts, 'loss', endpoint, 'Pérdida de paquetes: ' + loss + '%');
+      la.loss = ts;
+    }
+  }
+}
+
+function pushAnomaly(ts, type, endpoint, msg) {
+  state.anomalies.unshift({ ts: ts, type: type, endpoint: endpoint, msg: msg });
+  if (state.anomalies.length > 500) state.anomalies.length = 500;
+  renderAnomalies();
+}
+
+
+/* ================================================================
+   TEST DE VELOCIDAD (periódico, liviano)
+   ================================================================ */
+
+var speedRunning = false;
+
+function runSpeedTest() {
+  if (speedRunning) return;
+  speedRunning = true;
+
+  var ts = Date.now();
+  var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+
+  fetch(CONFIG.speedTestUrl, { method: 'GET', mode: 'cors', cache: 'no-store' })
+    .then(function(r) { return r.blob(); })
+    .then(function(blob) {
+      var elapsed = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0;
+      var bytes   = blob.size || CONFIG.speedTestBytes;
+      var mbps    = Math.round((bytes * 8) / (elapsed / 1000) / 1e6 * 100) / 100;
+
+      state.lastSpeed = mbps;
+      state.speedTests.push({ ts: ts, mbps: mbps });
+
+      document.getElementById('val-speed').textContent  = mbps.toFixed(1);
+      document.getElementById('sub-speed').textContent  = 'Última: ' + formatTime(ts);
+      document.getElementById('card-speed').className   = 'stat-card card-ok';
+    })
+    .catch(function() {
+      document.getElementById('sub-speed').textContent = 'Error en test';
+    })
+    .then(function() { speedRunning = false; }); /* "finally" compatible */
+}
+
+
+/* ================================================================
+   LOCALSTORAGE — PERSISTENCIA
+   ================================================================ */
+
+var LS_KEY = 'ps5net_v1';
+
+/* Solo guarda cada 10 mediciones para no saturar */
+function saveToStorage() {
+  if (state.totalCount % 10 !== 0) return;
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      startTime:  state.startTime,
+      totalCount: state.totalCount,
+      measurements: last(state.measurements, 1000),
+      anomalies:    state.anomalies.slice(0, 200),
+      speedTests:   state.speedTests,
+    }));
+  } catch (e) {
+    /* localStorage lleno: guardar versión reducida */
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        startTime:  state.startTime,
+        totalCount: state.totalCount,
+        measurements: last(state.measurements, 100),
+        anomalies:    state.anomalies.slice(0, 30),
+        speedTests:   state.speedTests.slice(-10),
+      }));
+    } catch (e2) { /* nada que hacer */ }
+  }
+}
+
+function loadFromStorage() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    var d = JSON.parse(raw);
+    if (!d || !d.measurements || !d.measurements.length) return false;
+
+    state.measurements = d.measurements;
+    state.anomalies    = d.anomalies   || [];
+    state.speedTests   = d.speedTests  || [];
+    state.totalCount   = d.totalCount  || d.measurements.length;
+    state.startTime    = d.startTime   || null;
+    state.lastSpeed    = state.speedTests.length ?
+      state.speedTests[state.speedTests.length - 1].mbps : null;
+    return true;
+  } catch (e) { return false; }
+}
+
+
+/* ================================================================
+   EXPORTAR CSV
+   ================================================================ */
+
+function exportCSV() {
+  var rows = [
+    'Timestamp,FechaHora,Endpoint,Latencia_ms,Fallido',
+  ];
+  state.measurements.forEach(function(m) {
+    rows.push([
+      m.ts,
+      formatDateTime(m.ts),
+      m.endpoint,
+      m.latency !== null ? m.latency : '',
+      m.failed ? '1' : '0',
+    ].join(','));
+  });
+
+  rows.push('', '=== Tests de Velocidad ===', 'Timestamp,FechaHora,Mbps');
+  state.speedTests.forEach(function(s) {
+    rows.push([s.ts, formatDateTime(s.ts), s.mbps].join(','));
+  });
+
+  rows.push('', '=== Eventos Anomalos ===', 'Timestamp,FechaHora,Tipo,Endpoint,Descripcion');
+  state.anomalies.forEach(function(a) {
+    rows.push([a.ts, formatDateTime(a.ts), a.type, a.endpoint,
+               '"' + a.msg + '"'].join(','));
+  });
+
+  var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  var url  = URL.createObjectURL(blob);
+  var link = document.createElement('a');
+  link.href     = url;
+  link.download = 'ps5-red-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+
+/* ================================================================
+   LIMPIAR SESIÓN
+   ================================================================ */
+
+function clearSession() {
+  /* En PS5 confirm() puede no funcionar — si no aparece el diálogo,
+     la función simplemente procede. Ajustar si es necesario. */
+  var ok = (typeof window.confirm === 'function')
+    ? window.confirm('¿Limpiar todos los datos de esta sesión?')
+    : true;
+  if (!ok) return;
+
+  stopMonitoring();
+
+  state.measurements = [];
+  state.anomalies    = [];
+  state.speedTests   = [];
+  state.totalCount   = 0;
+  state.startTime    = null;
+  state.lastSpeed    = null;
+  state.endpointIdx  = 0;
+  state.lastAnomaly  = {};
+
+  CONFIG.endpoints.forEach(function(ep) {
+    state.epStats[ep.name] = { lastLatency: null, status: 'unknown', failStreak: 0 };
+  });
+
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+
+  /* Reset UI */
+  ['latency','jitter','loss','speed'].forEach(function(k) {
+    document.getElementById('val-' + k).textContent  = '--';
+    document.getElementById('card-' + k).className   = 'stat-card';
+  });
+  document.getElementById('sub-latency').textContent = 'Sin datos';
+  document.getElementById('sub-speed').textContent   = 'Test de descarga';
+  document.getElementById('sub-loss').textContent    = 'Últimas N mediciones';
+  document.getElementById('session-time').textContent = 'Sesión: --:--:--';
+  document.getElementById('meas-count').textContent   = 'Mediciones: 0';
+  document.getElementById('status-indicator').textContent = '● Detenido';
+  document.getElementById('status-indicator').style.color = 'var(--dim)';
+  document.getElementById('anomaly-list').innerHTML =
+    '<div style="color:var(--dim);font-size:15px">Sin eventos. Iniciá el monitoreo.</div>';
+
+  renderEndpoints();
+  drawChart([]);
+}
+
+
+/* ================================================================
+   INICIAR / DETENER
+   ================================================================ */
+
+function toggleMonitoring() {
+  if (state.running) stopMonitoring(); else startMonitoring();
+}
+
+function startMonitoring() {
+  if (state.running) return;
+  state.running = true;
+  state.paused  = false;
+
+  if (!state.startTime) state.startTime = Date.now();
+  state.nextSpeedTest = Date.now(); /* test inmediato al arrancar */
+
+  document.getElementById('btn-start').textContent  = '■ Detener';
+  document.getElementById('btn-start').className    = 'btn btn-stop';
+  document.getElementById('status-indicator').textContent = '● Monitoreando';
+  document.getElementById('status-indicator').style.color = 'var(--green)';
+
+  /* Reloj de sesión */
+  state.timerTid = setInterval(function() {
+    if (state.startTime) {
+      document.getElementById('session-time').textContent =
+        'Sesión: ' + formatDuration(Date.now() - state.startTime);
+    }
+    var rem = Math.max(0, state.nextSpeedTest - Date.now());
+    document.getElementById('speed-countdown').textContent =
+      'Próximo speed test: ' + Math.ceil(rem / 1000) + 's';
+  }, 1000);
+
+  measurePing();
+}
+
+function stopMonitoring() {
+  state.running = false;
+  if (state.pingTid)  { clearTimeout(state.pingTid);   state.pingTid  = null; }
+  if (state.timerTid) { clearInterval(state.timerTid); state.timerTid = null; }
+
+  document.getElementById('btn-start').textContent  = '▶ Iniciar';
+  document.getElementById('btn-start').className    = 'btn btn-primary';
+  document.getElementById('status-indicator').textContent = '● Detenido';
+  document.getElementById('status-indicator').style.color = 'var(--dim)';
+}
+
+
+/* ================================================================
+   VISIBILITYCHANGE — pausa automática en background
+   ================================================================ */
+
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) {
+    state.paused     = true;
+    state.pauseStart = Date.now();
+    document.getElementById('notice-bg').classList.add('visible');
+
+    if (state.running) {
+      pushAnomaly(Date.now(), 'pause', 'sistema',
+        'Pestaña enviada al fondo — monitoreo puede estar pausado');
+    }
+    if (state.pingTid) { clearTimeout(state.pingTid); state.pingTid = null; }
+  } else {
+    state.paused = false;
+    document.getElementById('notice-bg').classList.remove('visible');
+
+    if (state.pauseStart) {
+      var pausedMs = Date.now() - state.pauseStart;
+      if (state.running && pausedMs > 5000) {
+        pushAnomaly(Date.now(), 'resume', 'sistema',
+          'Pestaña reanudada (estuvo inactiva ' + Math.round(pausedMs / 1000) + 's)');
+      }
+      state.pauseStart = null;
+    }
+
+    if (state.running && !state.pingTid) measurePing();
+  }
+});
+
+
+/* ================================================================
+   RENDER — ESTADÍSTICAS
+   ================================================================ */
+
+function colorClass(latency) {
+  if (latency === null) return '';
+  if (latency <= 50)                        return 'card-ok';
+  if (latency <= CONFIG.latencyThreshold)   return 'card-warn';
+  return 'card-bad';
+}
+
+function renderStats(latency, jitter, loss, endpoint) {
+  /* Latencia */
+  if (latency !== null) {
+    document.getElementById('val-latency').textContent  = latency;
+    document.getElementById('sub-latency').textContent  = endpoint;
+    document.getElementById('card-latency').className   = 'stat-card ' + colorClass(latency);
+  }
+
+  /* Jitter */
+  document.getElementById('val-jitter').textContent = jitter;
+  document.getElementById('card-jitter').className  = 'stat-card ' +
+    (jitter <= 15 ? 'card-ok' : jitter <= CONFIG.jitterThreshold ? 'card-warn' : 'card-bad');
+
+  /* Pérdida */
+  document.getElementById('val-loss').textContent  = loss;
+  document.getElementById('sub-loss').textContent  = 'Últimas ' + CONFIG.jitterWindow + ' mediciones';
+  document.getElementById('card-loss').className   = 'stat-card ' +
+    (loss === 0 ? 'card-ok' : loss < CONFIG.lossThreshold ? 'card-warn' : 'card-bad');
+
+  /* Contador */
+  document.getElementById('meas-count').textContent = 'Mediciones: ' + state.totalCount;
+}
+
+
+/* ================================================================
+   RENDER — LISTA DE ANOMALÍAS
+   ================================================================ */
+
+var ANOMALY_ICONS = {
+  latency: '⚡', jitter: '〰', loss: '✗', fail: '✗', pause: '⏸', resume: '▶',
+};
+
+function renderAnomalies() {
+  var list = document.getElementById('anomaly-list');
+  if (!state.anomalies.length) {
+    list.innerHTML = '<div style="color:var(--dim);font-size:15px">Sin eventos anómalos.</div>';
+    return;
+  }
+  list.innerHTML = state.anomalies.slice(0, 150).map(function(a) {
+    var icon  = ANOMALY_ICONS[a.type] || '⚠';
+    var cls   = (a.type === 'pause' || a.type === 'resume') ? ' pause-ev' : '';
+    return '<div class="anomaly-item' + cls + '">' +
+           '<span class="a-time">' + formatTime(a.ts) + '</span>' +
+           '<span class="a-msg">' + icon + ' ' + escHtml(a.msg) + '</span>' +
+           '</div>';
+  }).join('');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+
+/* ================================================================
+   RENDER — ESTADO DE ENDPOINTS
+   ================================================================ */
+
+var DOT_COLORS = {
+  ok: 'var(--green)', slow: 'var(--yellow)', error: 'var(--red)',
+  cors: 'var(--orange)', unknown: '#555',
+};
+
+function renderEndpoints() {
+  var html = CONFIG.endpoints.map(function(ep) {
+    var s   = state.epStats[ep.name];
+    var col = DOT_COLORS[s.status] || '#555';
+    var val = s.lastLatency !== null ? s.lastLatency + ' ms' :
+              s.status === 'cors'  ? 'Error CORS' :
+              s.status === 'error' ? 'Error' : '--';
+    return '<div class="ep-item">' +
+           '<span><span class="ep-dot" style="background:' + col + '"></span>' + escHtml(ep.name) + '</span>' +
+           '<span class="ep-val">' + val + '</span>' +
+           '</div>';
+  }).join('');
+  document.getElementById('endpoint-list').innerHTML = html;
+}
+
+
+/* ================================================================
+   GRÁFICO — CANVAS 2D (sin dependencias externas)
+   ================================================================ */
+
+var canvas  = document.getElementById('latency-chart');
+var chartCtx = canvas ? canvas.getContext('2d') : null;
+
+function renderChart() {
+  drawChart(last(state.measurements, CONFIG.chartPoints));
+}
+
+function drawChart(data) {
+  if (!chartCtx) return;
+
+  var dpr = window.devicePixelRatio || 1;
+  var W   = canvas.offsetWidth  || 800;
+  var H   = 190;
+
+  canvas.width  = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  var ctx = chartCtx;
+  var pad = { t: 16, r: 20, b: 28, l: 52 };
+  var iW  = W - pad.l - pad.r;
+  var iH  = H - pad.t - pad.b;
+
+  /* Fondo */
+  ctx.fillStyle = '#18182c';
+  ctx.fillRect(0, 0, W, H);
+
+  /* Sin datos */
+  if (!data || !data.length) {
+    ctx.fillStyle = 'var(--dim)'; ctx.font = '15px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('Sin datos — iniciá el monitoreo', W / 2, H / 2);
+    return;
+  }
+
+  /* Rango Y */
+  var valid = data.filter(function(m) { return !m.failed && m.latency !== null; });
+  if (!valid.length) return;
+
+  var maxV  = Math.max.apply(null, valid.map(function(m) { return m.latency; }));
+  maxV      = Math.max(maxV, CONFIG.latencyThreshold * 1.3, 60);
+  var range = maxV;
+
+  var toX = function(i)   { return pad.l + iW * (i / Math.max(data.length - 1, 1)); };
+  var toY = function(val) { return pad.t + iH * (1 - val / range); };
+
+  /* Cuadrícula horizontal */
+  var gridVals = [0, 50, 100, 150, 200, 300].filter(function(v) { return v <= maxV; });
+  ctx.lineWidth = 1;
+  gridVals.forEach(function(v) {
+    var y = toY(v);
+    ctx.strokeStyle = '#28284a';
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillStyle = '#7878a0'; ctx.font = '11px Arial'; ctx.textAlign = 'right';
+    ctx.fillText(v, pad.l - 6, y + 4);
+  });
+
+  /* Línea de umbral (punteada) */
+  var ty = toY(CONFIG.latencyThreshold);
+  ctx.strokeStyle = 'rgba(255,68,102,0.45)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, ty); ctx.lineTo(W - pad.r, ty); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,68,102,0.6)'; ctx.font = '11px Arial'; ctx.textAlign = 'right';
+  ctx.fillText('umbral ' + CONFIG.latencyThreshold + 'ms', W - pad.r, ty - 4);
+
+  /* Área sombreada */
+  var firstI = -1;
+  for (var i = 0; i < data.length; i++) {
+    if (!data[i].failed && data[i].latency !== null) { firstI = i; break; }
+  }
+  if (firstI !== -1) {
+    ctx.beginPath();
+    ctx.moveTo(toX(firstI), toY(data[firstI].latency));
+    for (var i = firstI + 1; i < data.length; i++) {
+      if (!data[i].failed && data[i].latency !== null) ctx.lineTo(toX(i), toY(data[i].latency));
+    }
+    ctx.lineTo(toX(data.length - 1), H - pad.b);
+    ctx.lineTo(toX(firstI), H - pad.b);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(74,158,255,0.07)';
+    ctx.fill();
+  }
+
+  /* Línea de latencia (segmento por segmento con color) */
+  var prevX = null, prevY = null, prevLatency = null;
+  ctx.lineWidth = 2.5;
+  data.forEach(function(m, i) {
+    var x = toX(i);
+
+    if (m.failed || m.latency === null) {
+      /* Barra roja semitransparente para fallos */
+      ctx.fillStyle = 'rgba(255,68,102,0.25)';
+      ctx.fillRect(x - 2, pad.t, 4, iH);
+      prevX = null; prevY = null;
+      return;
+    }
+
+    var y = toY(m.latency);
+    var col = m.latency <= 50 ? '#22dd88' :
+              m.latency <= CONFIG.latencyThreshold ? '#ffcc44' : '#ff4466';
+
+    if (prevX !== null) {
+      ctx.strokeStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(prevX, prevY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+    prevX = x; prevY = y; prevLatency = m.latency;
+  });
+
+  /* Eje X — timestamps cada ~20 puntos */
+  ctx.fillStyle = '#7878a0'; ctx.font = '11px Arial'; ctx.textAlign = 'center';
+  var step = Math.max(1, Math.floor(data.length / 5));
+  for (var i = 0; i < data.length; i += step) {
+    if (!data[i].ts) continue;
+    ctx.fillText(formatTime(data[i].ts), toX(i), H - 5);
+  }
+}
+
+window.addEventListener('resize', function() {
+  if (state.measurements.length) renderChart(); else drawChart([]);
+});
+
+
+/* ================================================================
+   ARRANQUE — cargar sesión persistida si existe
+   ================================================================ */
+
+window.addEventListener('DOMContentLoaded', function() {
+  renderEndpoints();
+
+  if (loadFromStorage()) {
+    renderAnomalies();
+    renderChart();
+
+    var recent = last(state.measurements, CONFIG.jitterWindow);
+    var jitter = calcJitter(recent);
+    var loss   = calcLoss(recent);
+    var lastValid = null;
+    for (var i = state.measurements.length - 1; i >= 0; i--) {
+      if (!state.measurements[i].failed) { lastValid = state.measurements[i]; break; }
+    }
+    if (lastValid) renderStats(lastValid.latency, jitter, loss, lastValid.endpoint);
+
+    document.getElementById('meas-count').textContent = 'Mediciones: ' + state.totalCount;
+    if (state.startTime) {
+      document.getElementById('session-time').textContent =
+        'Sesión prev.: ' + formatDuration(Date.now() - state.startTime);
+    }
+    if (state.lastSpeed !== null) {
+      document.getElementById('val-speed').textContent = state.lastSpeed.toFixed(1);
+      document.getElementById('card-speed').className  = 'stat-card card-ok';
+    }
+  } else {
+    drawChart([]);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# =============================================================================
+# requirements.txt — Dependencias Python para 04_analyze.py
+# =============================================================================
+# Instalación:
+#   pip install -r requirements.txt
+#
+# Prerequisito: Python 3.10 o superior
+#   Verificar: python --version
+#   Instalar:  https://www.python.org/downloads/windows/
+#              (marcá "Add Python to PATH" durante la instalación)
+#
+# Prerequisito: tshark (viene con Wireshark)
+#   Instalar:  https://www.wireshark.org/download.html
+#              (marcá "Install Npcap" + "WinPcap API-compatible Mode")
+# =============================================================================
+
+# Manipulación de datos y estadísticas
+pandas>=2.0.0
+
+# Gráficos (genera PNGs sin necesidad de GUI)
+matplotlib>=3.7.0
+
+# numpy viene como dependencia de pandas/matplotlib, pero lo listamos explícito
+numpy>=1.24.0
